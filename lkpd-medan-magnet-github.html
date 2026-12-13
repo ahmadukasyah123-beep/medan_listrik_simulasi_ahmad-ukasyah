@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Medan Magnet — Laboratorium Virtual WebAR • LKPD Digital Fisika</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<script type="importmap">
+{"imports":{"three":"https://fastly.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://fastly.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<style>
+/* ============================================================
+   PANDUAN EDIT SINGKAT
+   • Warna/ukuran : ubah variabel di :root bawah ini
+   • Teks & tujuan : cari komentar "BAGIAN: ..." di HTML
+   • Soal evaluasi : cari const QUIZ di blok JavaScript
+   • Pilihan jawaban tabel : array GAYA_OPTS, POLA_OPTS, dll.
+   • Data tabel bawaan : DEFAULT() di bagian JS
+   ============================================================ */
+:root{
+  --bg:#eef2fb; --card:#ffffff; --ink:#14203d; --muted:#5b6b8c;
+  --primary:#2b4bd8; --primary-d:#1e36a8; --cyan:#0ea5e9; --green:#0f9d6e;
+  --red:#e0443e; --amber:#f59e0b; --line:#dbe3f3; --soft:#e8eeff;
+  --shadow:0 10px 30px rgba(31,52,128,.12);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:'Plus Jakarta Sans',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+h1,h2,h3,h4{font-family:'Space Grotesk','Plus Jakarta Sans',sans-serif;line-height:1.25;margin:0 0 .5rem}
+p{margin:.35rem 0 .7rem}
+.container{max-width:1080px;margin:0 auto;padding:0 18px}
+/* ---------- NAV ---------- */
+nav{position:sticky;top:0;z-index:50;background:rgba(17,28,64,.92);backdrop-filter:blur(8px);color:#fff}
+.nav-inner{max-width:1080px;margin:0 auto;padding:10px 18px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.brand{font-family:'Space Grotesk';font-weight:700;font-size:1.05rem;margin-right:auto;display:flex;align-items:center;gap:8px}
+.brand .dot{width:12px;height:12px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.nav-inner a{color:#dbe6ff;text-decoration:none;font-size:.86rem;padding:6px 11px;border-radius:20px;font-weight:600}
+.nav-inner a:hover{background:rgba(255,255,255,.12)}
+.nav-inner a.active{background:var(--cyan);color:#06263a}
+/* ---------- HERO ---------- */
+.hero{background:radial-gradient(1200px 500px at 80% -10%,#2746b8 0%,transparent 60%),linear-gradient(135deg,#101a3a 0%,#1c2f6b 55%,#0e3a5e 100%);color:#fff;padding:46px 0 40px}
+.hero .kicker{display:inline-block;background:rgba(14,165,233,.18);border:1px solid rgba(14,165,233,.45);color:#bfe9ff;padding:5px 14px;border-radius:20px;font-size:.8rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.hero h1{font-size:2.15rem;margin:.7rem 0 .6rem}
+.hero p.lead{max-width:720px;color:#d6e2ff;font-size:1.02rem}
+.hero-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:24px}
+.hcard{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:16px}
+.hcard .num{font-family:'Space Grotesk';font-weight:700;color:#7dd3fc;font-size:.85rem}
+.hcard h3{color:#fff;font-size:1rem;margin:.3rem 0}
+.hcard p{color:#c7d6f8;font-size:.85rem;margin:0}
+.btn{display:inline-block;border:0;border-radius:10px;padding:10px 18px;font-weight:700;font-size:.9rem;cursor:pointer;text-decoration:none;font-family:inherit}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary-d)}
+.btn-cyan{background:var(--cyan);color:#04263a}.btn-cyan:hover{background:#0284c7;color:#fff}
+.btn-ghost{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25)}
+.btn-sm{padding:6px 12px;font-size:.8rem}
+.btn-green{background:var(--green);color:#fff}
+.btn-danger{background:#fee2e2;color:#b91c1c}
+/* ---------- SECTIONS ---------- */
+section.page{display:none;padding:34px 0 60px}
+section.page.active{display:block}
+.sec-head{margin-bottom:18px}
+.sec-head .tag{display:inline-block;background:var(--soft);color:var(--primary);font-weight:700;font-size:.78rem;padding:4px 12px;border-radius:20px;letter-spacing:.05em;text-transform:uppercase}
+.sec-head h2{font-size:1.7rem;margin-top:.5rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0;box-shadow:var(--shadow)}
+.card h3{font-size:1.12rem;color:var(--primary-d)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+ul.tight{margin:.3rem 0 .6rem;padding-left:20px}
+ul.tight li{margin:.28rem 0}
+/* ---------- SIMULATION ---------- */
+.sim-stage{position:relative;background:linear-gradient(180deg,#0f1b3d 0%,#16275c 100%);border-radius:14px;overflow:hidden;height:380px}
+.sim-canvas{width:100%;height:100%;display:block}
+.sim-badge{position:absolute;top:12px;left:12px;background:rgba(6,20,50,.72);color:#cfe6ff;padding:6px 12px;border-radius:10px;font-size:.8rem;font-weight:600}
+.sim-hint{position:absolute;bottom:10px;right:12px;color:#9fc2ff;font-size:.74rem}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.controls label{font-size:.85rem;font-weight:600;color:var(--muted)}
+.seg{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px;gap:3px}
+.seg button{border:0;background:transparent;padding:7px 13px;border-radius:8px;font-weight:600;font-size:.83rem;cursor:pointer;color:var(--primary-d)}
+.seg button.on{background:var(--primary);color:#fff}
+input[type=range]{width:170px;accent-color:var(--primary)}
+.readout{background:var(--soft);border-radius:10px;padding:10px 14px;font-size:.85rem;margin-top:12px}
+.readout b{color:var(--primary-d)}
+ul.mini{margin:.3rem 0 0;padding-left:18px;font-size:.84rem}
+/* ---------- TABLES ---------- */
+table.lkpd{width:100%;border-collapse:collapse;font-size:.86rem;margin:10px 0}
+table.lkpd th,table.lkpd td{border:1px solid var(--line);padding:8px 10px;vertical-align:top}
+table.lkpd th{background:var(--soft);color:var(--primary-d);font-weight:700}
+table.lkpd select,table.lkpd input[type=text],table.lkpd textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px;font-family:inherit;font-size:.85rem;background:#fbfdff}
+table.lkpd textarea{min-height:52px;resize:vertical}
+.answer-box textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font-family:inherit;font-size:.9rem;min-height:74px;background:#fbfdff}
+.q-label{font-weight:600;margin:.8rem 0 .35rem}
+/* ---------- QUIZ ---------- */
+.qcard{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0;background:#fcfdff}
+.qcard .qt{font-weight:700;margin-bottom:8px}
+.qopt{display:block;padding:7px 12px;border:1px solid var(--line);border-radius:9px;margin:6px 0;cursor:pointer;font-size:.88rem;background:#fff}
+.qopt:hover{background:var(--soft)}
+.qopt input{margin-right:8px}
+.qopt.correct{background:#dcfce7;border-color:#4ade80}
+.qopt.wrong{background:#fee2e2;border-color:#f87171}
+.qexp{display:none;font-size:.83rem;color:var(--muted);background:var(--soft);border-radius:8px;padding:8px 12px;margin-top:8px}
+.qexp.show{display:block}
+.quiz-score{display:none;background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46;border-radius:12px;padding:14px 18px;font-weight:700;margin:12px 0}
+/* ---------- HASIL ---------- */
+.status-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0;background:#fff;flex-wrap:wrap}
+.badge{display:inline-block;padding:4px 12px;border-radius:20px;font-size:.78rem;font-weight:700}
+.badge.ok{background:#dcfce7;color:#166534}
+.badge.no{background:#fee2e2;color:#991b1b}
+.badge.info{background:#dbeafe;color:#1e40af}
+details.guide{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:14px 0}
+details.guide summary{cursor:pointer;font-weight:700;color:var(--primary-d)}
+pre.code{background:#0f1b3d;color:#cfe6ff;border-radius:10px;padding:14px;overflow-x:auto;font-size:.78rem;line-height:1.5}
+.chart-wrap{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+canvas.chart{width:100%;height:220px;display:block}
+footer{background:#101a3a;color:#b9c9f2;text-align:center;padding:24px 18px;font-size:.82rem}
+.note{font-size:.82rem;color:var(--muted)}
+.identity-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.field label{display:block;font-size:.8rem;font-weight:700;color:var(--muted);margin-bottom:4px}
+.field input{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-family:inherit;font-size:.9rem}
+@media(max-width:820px){.hero-cards,.grid3{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.identity-grid{grid-template-columns:1fr}.hero h1{font-size:1.6rem}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <div class="brand"><span class="dot"></span>Medan Magnet · WebAR Lab</div>
+    <a href="#beranda" data-nav="beranda" class="active">Beranda</a>
+    <a href="#p1" data-nav="p1">Pertemuan 1</a>
+    <a href="#p2" data-nav="p2">Pertemuan 2</a>
+    <a href="#p3" data-nav="p3">Pertemuan 3</a>
+    <a href="#hasil" data-nav="hasil">Hasil LKPD</a>
+  </div>
+</nav>
+
+<!-- ================= BERANDA ================= -->
+<header class="hero">
+  <div class="container">
+    <span class="kicker">Media Pembelajaran Interaktif · Fisika Kelas XI · Kemagnetan</span>
+    <h1>Medan Magnet: Laboratorium Virtual WebAR 3D</h1>
+    <p class="lead">Eksplorasi tiga eksperimen virtual — interaksi kutub magnet, eksperimen Oersted, dan laboratorium solenoida — lengkap dengan LKPD digital, tabel data, evaluasi, serta ekspor hasil ke Google Spreadsheet dan Google Drive.</p>
+    <div class="hero-cards">
+      <div class="hcard"><div class="num">PERTEMUAN 1</div><h3>Interaksi Dua Kutub &amp; Pemetaan Garis Gaya Magnet 3D</h3><p>Dua magnet, kompas, dan garis gaya yang dapat diputar seperti WebAR.</p></div>
+      <div class="hcard"><div class="num">PERTEMUAN 2</div><h3>Eksperimen Oersted Virtual &amp; Kaidah Tangan Kanan</h3><p>Kawat berarus, defleksi kompas, dan verifikasi kaidah tangan kanan.</p></div>
+      <div class="hcard"><div class="num">PERTEMUAN 3</div><h3>Laboratorium Solenoida: Medan Pusat vs. Ujung</h3><p>Ubah arus, lilitan, dan panjang; ukur kuat medan pusat dan ujung.</p></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<!-- ============================================================
+     BAGIAN: BERANDA (judul, identitas siswa, tujuan, cara pakai)
+     ============================================================ -->
+<section class="page active" id="beranda">
+  <div class="container">
+    <div class="card">
+      <h3>👤 Identitas Peserta Didik <span class="note">(wajib diisi sebelum mengerjakan LKPD)</span></h3>
+      <div class="identity-grid">
+        <div class="field"><label>Nama Lengkap</label><input id="id-nama" data-id="nama" placeholder="Tuliskan namamu"></div>
+        <div class="field"><label>Kelas</label><input id="id-kelas" data-id="kelas" placeholder="Contoh: XI IPA 2"></div>
+        <div class="field"><label>No. Absen</label><input id="id-absen" data-id="absen" placeholder="Contoh: 12"></div>
+        <div class="field"><label>Kelompok</label><input id="id-kelompok" data-id="kelompok" placeholder="Contoh: Kelompok 3"></div>
+        <div class="field"><label>Nama Sekolah</label><input id="id-sekolah" data-id="sekolah" placeholder="Contoh: SMA Negeri 1 Bandung"></div>
+        <div class="field" style="align-self:end"><button class="btn btn-primary" id="btn-save-id">Simpan Identitas</button> <span id="id-status" class="badge info">Belum lengkap</span></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>🎯 Tujuan Pembelajaran</h3>
+        <ul class="tight">
+          <li>Mengamati interaksi kutub magnet dan memetakan garis gaya magnet dalam tampilan 3D/WebAR.</li>
+          <li>Membuktikan arus listrik menimbulkan medan magnet (eksperimen Oersted) dan menggunakan kaidah tangan kanan.</li>
+          <li>Mengukur dan membandingkan kuat medan di pusat dan di ujung solenoida berdasarkan data simulasi.</li>
+          <li>Menyusun data eksperimen dalam LKPD digital dan menyimpulkan prinsip medan magnet.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>🧭 Cara Menggunakan Website</h3>
+        <ul class="tight">
+          <li><b>1.</b> Isi identitas peserta didik di atas.</li>
+          <li><b>2.</b> Buka Pertemuan 1 → 2 → 3 secara berurutan.</li>
+          <li><b>3.</b> Putar objek 3D (drag), ubah variabel (slider/tombol), amati, lalu isi LKPD.</li>
+          <li><b>4.</b> Kerjakan Evaluasi (latihan soal) pada setiap pertemuan.</li>
+          <li><b>5.</b> Buka <b>Hasil LKPD</b> untuk memeriksa progress, mengunduh CSV/JSON, dan mengirim data ke Google Spreadsheet.</li>
+        </ul>
+        <p class="note">💡 Petunjuk: ubah dulu variabel pada simulasi, amati perubahannya, baru tulis jawaban berdasarkan bukti pengamatan.</p>
+      </div>
+    </div>
+
+    <div class="grid3">
+      <div class="card"><h3>🔬 Pertemuan 1</h3><p>Interaksi dua kutub &amp; pemetaan garis gaya magnet 3D.</p><a class="btn btn-cyan btn-sm" data-nav="p1" href="#p1">Masuk Pertemuan 1</a></div>
+      <div class="card"><h3>⚡ Pertemuan 2</h3><p>Eksperimen Oersted virtual &amp; verifikasi kaidah tangan kanan.</p><a class="btn btn-cyan btn-sm" data-nav="p2" href="#p2">Masuk Pertemuan 2</a></div>
+      <div class="card"><h3>🧲 Pertemuan 3</h3><p>Laboratorium solenoida &amp; pengukuran medan pusat vs. ujung.</p><a class="btn btn-cyan btn-sm" data-nav="p3" href="#p3">Masuk Pertemuan 3</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PERTEMUAN 1 ================= -->
+<!-- ============================================================
+     BAGIAN: PERTEMUAN 1 — Interaksi Dua Kutub & Garis Gaya 3D
+     ============================================================ -->
+<section class="page" id="p1">
+  <div class="container">
+    <div class="sec-head"><span class="tag">LKPD Digital · Pertemuan 1</span><h2>Interaksi Dua Kutub &amp; Pemetaan Garis Gaya Magnet 3D</h2></div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>📌 Konsep Dasar</h3>
+        <ul class="tight">
+          <li>Setiap magnet memiliki dua kutub: <b>Utara (U)</b> dan <b>Selatan (S)</b>.</li>
+          <li>Kutub <b>sejenis</b> (U–U atau S–S) <b>tolak-menolak</b>; kutub <b>tidak sejenis</b> (U–S) <b>tarik-menarik</b>.</li>
+          <li><b>Garis gaya magnet</b>: di luar magnet berawal dari kutub U dan menuju kutub S; makin rapat garisnya, makin kuat medannya; garis gaya tidak pernah saling berpotongan.</li>
+          <li>Jarum kompas menunjuk arah medan magnet pada posisinya, sehingga kompas dapat dipakai memetakan medan.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>🎯 Tujuan Kegiatan</h3>
+        <ul class="tight">
+          <li>Mengamati gaya tarik/tolak pada tiga pasangan kutub.</li>
+          <li>Memetakan arah garis gaya dan posisi kompas dalam ruang 3D (putar dengan drag mouse).</li>
+          <li>Menyimpulkan hubungan kerapatan garis gaya dengan kuat medan.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🔬 Simulasi WebAR — Interaksi Magnet &amp; Garis Gaya</h3>
+      <div class="sim-stage">
+        <canvas id="cv1" class="sim-canvas"></canvas>
+        <div class="sim-badge" id="p1-force">Gaya: —</div>
+        <div class="sim-hint">🖱️ Drag: memutar 3D · Scroll: zoom · Klik kanan: geser</div>
+      </div>
+      <div class="controls">
+        <label>Konfigurasi kutub:</label>
+        <div class="seg" id="p1-mode">
+          <button data-mode="attract" class="on">U–S (berlawanan)</button>
+          <button data-mode="nn">U–U (sejenis)</button>
+          <button data-mode="ss">S–S (sejenis)</button>
+        </div>
+        <label>Jarak antar magnet: <b id="p1-jv">3.4</b></label>
+        <input type="range" id="p1-jarak" min="2.4" max="4.8" step="0.2" value="3.4">
+        <label class="seg" style="padding:3px"><button id="p1-toggle-lines" class="on btn-sm" style="padding:6px 12px">Garis Gaya</button></label>
+        <label class="seg" style="padding:3px"><button id="p1-toggle-compass" class="on btn-sm" style="padding:6px 12px">Kompas</button></label>
+      </div>
+      <div class="readout">
+        <b>Pembacaan kompas live (0° = Utara, searah jarum jam):</b>
+        <ul class="mini" id="p1-angle-list"><li>Memuat simulasi…</li></ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📝 LKPD 1 — Ayo Mengamati dan Memetakan</h3>
+      <p><b>Tabel 1.1 Interaksi pasangan kutub.</b> Amati simulasi untuk tiap konfigurasi, lalu lengkapi.</p>
+      <table class="lkpd" id="p1-t1-table">
+        <thead><tr><th style="width:24%">Pasangan Kutub</th><th style="width:18%">Gaya yang diamati</th><th style="width:26%">Pola garis gaya</th><th>Catatan pengamatan</th></tr></thead>
+        <tbody id="p1-t1"></tbody>
+      </table>
+      <p style="margin-top:16px"><b>Tabel 1.2 Pemetaan arah kompas.</b> Bandingkan dengan pembacaan live di atas.</p>
+      <table class="lkpd" id="p1-t2-table">
+        <thead><tr><th style="width:28%">Posisi kompas</th><th style="width:22%">Arah jarum (kompas)</th><th style="width:20%">Kuat medan relatif</th><th>Catatan</th></tr></thead>
+        <tbody id="p1-t2"></tbody>
+      </table>
+      <div class="answer-box">
+        <div class="q-label">1. Bandingkan gaya pada kutub sejenis dan kutub tidak sejenis. Apa kesimpulanmu?</div>
+        <textarea data-ans="p1:a1"></textarea>
+        <div class="q-label">2. Mengapa garis gaya magnet tidak mungkin saling berpotongan? Jelaskan berdasarkan pola pada simulasi.</div>
+        <textarea data-ans="p1:a2"></textarea>
+        <div class="q-label">3. Di bagian magnet garis gaya paling rapat? Apa artinya bagi kuat medan di sana?</div>
+        <textarea data-ans="p1:a3"></textarea>
+        <div class="q-label">4. ✅ Kesimpulan Pertemuan 1</div>
+        <textarea data-ans="p1:kesimpulan" placeholder="Tuliskan rangkuman konsep yang kamu temukan…"></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>✅ Evaluasi 1 — Cek Pemahaman</h3>
+      <div id="quiz-p1"></div>
+      <div class="quiz-score" id="score-p1"></div>
+      <button class="btn btn-primary" data-grade="p1">Koreksi Jawaban</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PERTEMUAN 2 ================= -->
+<!-- ============================================================
+     BAGIAN: PERTEMUAN 2 — Eksperimen Oersted & Kaidah Tangan Kanan
+     ============================================================ -->
+<section class="page" id="p2">
+  <div class="container">
+    <div class="sec-head"><span class="tag">LKPD Digital · Pertemuan 2</span><h2>Eksperimen Oersted Virtual &amp; Verifikasi Kaidah Tangan Kanan</h2></div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>📌 Konsep Dasar</h3>
+        <ul class="tight">
+          <li><b>Hans Christian Oersted (1820)</b>: jarum kompas di dekat kawat bergerak ketika arus dialirkan — arus listrik menimbulkan <b>medan magnet</b>.</li>
+          <li>Medan di sekitar kawat lurus berbentuk <b>lingkaran-lingkaran konsentris</b>.</li>
+          <li><b>Kaidah tangan kanan kawat lurus</b>: ibu jari = arah arus; keempat jari yang melingkar = arah medan magnet.</li>
+          <li>Kuat medan <b>bertambah besar</b> jika arus diperbesar atau jarak ke kawat diperkecil.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>🎯 Tujuan Kegiatan</h3>
+        <ul class="tight">
+          <li>Mengamati defleksi kompas saat arus menyala/dimatikan dan arus dibalik arahnya.</li>
+          <li>Memverifikasi arah medan menggunakan kaidah tangan kanan.</li>
+          <li>Menyimpulkan hubungan besar arus dengan kuat medan.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🔬 Simulasi WebAR — Kawat Berarus (Eksperimen Oersted)</h3>
+      <div class="sim-stage">
+        <canvas id="cv2" class="sim-canvas"></canvas>
+        <div class="sim-badge" id="p2-state">Arus: MATI</div>
+        <div class="sim-hint">🖱️ Drag: memutar pandangan 3D</div>
+      </div>
+      <div class="controls">
+        <label>Arus:</label>
+        <div class="seg" id="p2-dir">
+          <button data-dir="off" class="on">Mati</button>
+          <button data-dir="up">Ke atas ↑</button>
+          <button data-dir="down">Ke bawah ↓</button>
+        </div>
+        <label>Kuat arus: <b id="p2-iv">5</b> A</label>
+        <input type="range" id="p2-arus" min="1" max="10" step="1" value="5">
+      </div>
+
+      <div class="grid2" style="margin-top:14px">
+        <div class="readout" style="margin-top:0">
+          <b>Pembacaan defleksi kompas:</b>
+          <ul class="mini" id="p2-def-list"><li>Simulasi belum aktif.</li></ul>
+        </div>
+        <div class="readout" style="margin-top:0">
+          <b>✋ Kaidah Tangan Kanan Kawat Lurus</b>
+          <ul class="mini">
+            <li><b>Ibu jari</b> → arah kuat arus (I).</li>
+            <li><b>Empat jari melingkar</b> → arah garis gaya/medan magnet (B).</li>
+            <li id="p2-hr-text">Saat arus mati, kompas menunjuk Utara. Nyalakan arus dan amati.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📝 LKPD 2 — Eksperimen Oersted</h3>
+      <p><b>Tabel 2.1</b> Ulangi untuk tiap kondisi, amati kompas di sisi timur dan barat kawat.</p>
+      <table class="lkpd" id="p2-t1-table">
+        <thead><tr><th style="width:18%">Arah Arus</th><th style="width:18%">Posisi Kompas</th><th style="width:24%">Pembelokan jarum</th><th style="width:18%">Cocok kaidah?</th><th>Catatan</th></tr></thead>
+        <tbody id="p2-t1"></tbody>
+      </table>
+      <p style="margin-top:14px"><b>Verifikasi kaidah</b> — centang jika peramalan kaidah tangan kanan cocok dengan simulasi:</p>
+      <label class="qopt" style="cursor:pointer"><input type="checkbox" data-ans="p2:ck1"> Ibu jari yang menunjuk arah arus, dan jari melingkar mengikuti arah medan (konsep kaidah dipahami).</label>
+      <label class="qopt" style="cursor:pointer"><input type="checkbox" data-ans="p2:ck2"> Saat arus ke atas, arah medan di tiap sisi kompas sesuai putaran jari tangan kanan.</label>
+      <label class="qopt" style="cursor:pointer"><input type="checkbox" data-ans="p2:ck3"> Ketika arus dibalik ke bawah, arah medan juga ikut berbalik sesuai kaidah.</label>
+      <div class="answer-box" style="margin-top:12px">
+        <div class="q-label">1. Apa bukti yang menunjukkan bahwa arus listrik menimbulkan medan magnet?</div>
+        <textarea data-ans="p2:a1"></textarea>
+        <div class="q-label">2. Bagaimana cara menentukan arah medan magnet di sekitar kawat lurus berarus? Jelaskan kaidahnya.</div>
+        <textarea data-ans="p2:a2"></textarea>
+        <div class="q-label">3. Apa yang terjadi pada defleksi kompas ketika kuat arus diperbesar? Bagaimana jika arus dibalik arah?</div>
+        <textarea data-ans="p2:a3"></textarea>
+        <div class="q-label">4. ✅ Kesimpulan Pertemuan 2</div>
+        <textarea data-ans="p2:kesimpulan" placeholder="Tuliskan rangkuman hasil eksperimen Oersted…"></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>✅ Evaluasi 2 — Cek Pemahaman</h3>
+      <div id="quiz-p2"></div>
+      <div class="quiz-score" id="score-p2"></div>
+      <button class="btn btn-primary" data-grade="p2">Koreksi Jawaban</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PERTEMUAN 3 ================= -->
+<!-- ============================================================
+     BAGIAN: PERTEMUAN 3 — Solenoida (Pusat vs. Ujung)
+     ============================================================ -->
+<section class="page" id="p3">
+  <div class="container">
+    <div class="sec-head"><span class="tag">LKPD Digital · Pertemuan 3</span><h2>Laboratorium Solenoida &amp; Pengukuran Medan Pusat vs. Ujung</h2></div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>📌 Konsep Dasar</h3>
+        <ul class="tight">
+          <li><b>Solenoida</b> adalah kawat berisolasi yang dililitkan berbentuk silinder panjang; medannya menyerupai magnet batang.</li>
+          <li>Kuat medan di <b>pusat</b> solenoida ideal: <b>B = μ₀ · n · I</b>, dengan <b>n = N/L</b> (lilitan per meter).</li>
+          <li>Di <b>ujung</b> solenoida, medan kira-kira <b>½ kali</b> medan pusat (B<sub>ujung</sub> ≈ ½ B<sub>pusat</sub>).</li>
+          <li>μ₀ = 4π × 10⁻⁷ Wb/A·m; satuan B adalah Tesla (T); tabel memakai militesla (mT).</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>🎯 Tujuan Kegiatan</h3>
+        <ul class="tight">
+          <li>Mengukur kuat medan di pusat dan di ujung solenoida untuk beberapa variasi I, N, dan L.</li>
+          <li>Menghitung rasio B<sub>ujung</sub> / B<sub>pusat</sub>.</li>
+          <li>Menyimpulkan faktor yang memperkuat medan solenoida.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🔬 Simulasi WebAR — Laboratorium Solenoida</h3>
+      <div class="sim-stage">
+        <canvas id="cv3" class="sim-canvas"></canvas>
+        <div class="sim-badge">Senter 3D: <span id="p3-reading">B pusat = —</span></div>
+        <div class="sim-hint">🖱️ Drag: memutar lilitan · Ubah slider, lalu ambil data</div>
+      </div>
+      <div class="controls">
+        <label>Kuat arus I: <b id="p3-Iv">5</b> A</label>
+        <input type="range" id="p3-I" min="1" max="10" step="0.5" value="5">
+        <label>Jumlah lilitan N: <b id="p3-Nv">120</b></label>
+        <input type="range" id="p3-N" min="20" max="200" step="10" value="120">
+        <label>Panjang L: <b id="p3-Lv">1.00</b> m</label>
+        <input type="range" id="p3-L" min="0.6" max="1.6" step="0.05" value="1.00">
+      </div>
+      <div class="readout">
+        n = N/L = <b id="p3-n">120</b> lilitan/m ·
+        B<sub>pusat</sub> = <b id="p3-Bc">0.302</b> mT ·
+        B<sub>ujung</sub> ≈ <b id="p3-Be">0.151</b> mT ·
+        rasio = <b id="p3-ratio">0.50</b>
+        <div style="margin-top:8px"><button class="btn btn-cyan btn-sm" id="p3-add">＋ Ambil Data ke Tabel LKPD</button></div>
+      </div>
+
+      <p style="margin-top:14px"><b>Tabel 3.1 Data pengukuran solenoida (minimal 5 percobaan dengan variasi berbeda).</b></p>
+      <table class="lkpd" id="p3-table">
+        <thead><tr><th>No</th><th>I (A)</th><th>N</th><th>L (m)</th><th>n=N/L</th><th>B Pusat (mT)</th><th>B Ujung (mT)</th><th>Rasio</th><th></th></tr></thead>
+        <tbody id="p3-tbody"><tr><td colspan="9" class="note" style="text-align:center">Belum ada data. Ubah variabel lalu klik “Ambil Data ke Tabel LKPD”.</td></tr></tbody>
+      </table>
+      <div class="chart-wrap" style="margin-top:12px"><canvas id="p3-chart" class="chart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h3>📝 LKPD 3 — Analisis Data Solenoida</h3>
+      <div class="answer-box">
+        <div class="q-label">1. Dengan n tetap (N dan L tetap), bagaimana B<sub>pusat</sub> berubah saat arus I diperbesar? Hubungkan dengan rumus B = μ₀ n I.</div>
+        <textarea data-ans="p3:a1"></textarea>
+        <div class="q-label">2. Dari tabel, berapa rata-rata rasio B<sub>ujung</sub> / B<sub>pusat</sub>? Bandingkan dengan nilai teoritis ± 0,5.</div>
+        <textarea data-ans="p3:a2"></textarea>
+        <div class="q-label">3. Faktor-faktor apa saja yang membuat medan solenoida semakin kuat? Jelaskan berdasarkan data.</div>
+        <textarea data-ans="p3:a3"></textarea>
+        <div class="q-label">4. ✅ Kesimpulan Pertemuan 3</div>
+        <textarea data-ans="p3:kesimpulan" placeholder="Tuliskan rangkuman karakteristik medan solenoida…"></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>✅ Evaluasi 3 — Cek Pemahaman</h3>
+      <div id="quiz-p3"></div>
+      <div class="quiz-score" id="score-p3"></div>
+      <button class="btn btn-primary" data-grade="p3">Koreksi Jawaban</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= HASIL ================= -->
+<!-- ============================================================
+     BAGIAN: HASIL LKPD (checklist, ekspor CSV/JSON, sinkron Sheets)
+     ============================================================ -->
+<section class="page" id="hasil">
+  <div class="container">
+    <div class="sec-head"><span class="tag">Ringkasan &amp; Pengumpulan</span><h2>📋 Hasil Pengisian LKPD</h2></div>
+
+    <div class="card">
+      <h3>👤 Data Identitas</h3>
+      <div class="grid3" id="h-id">
+        <div><span class="note">Nama</span><div id="h-nama" style="font-weight:700">—</div></div>
+        <div><span class="note">Kelas</span><div id="h-kelas" style="font-weight:700">—</div></div>
+        <div><span class="note">No. Absen</span><div id="h-absen" style="font-weight:700">—</div></div>
+        <div><span class="note">Kelompok</span><div id="h-kelompok" style="font-weight:700">—</div></div>
+        <div><span class="note">Sekolah</span><div id="h-sekolah" style="font-weight:700">—</div></div>
+        <div><span class="note">Waktu pengisian terakhir</span><div id="h-time" style="font-weight:700">—</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>✅ Checklist Pengerjaan</h3>
+      <div class="status-row"><div><b>Pertemuan 1</b> — Interaksi Dua Kutub &amp; Pemetaan Garis Gaya 3D<br><span id="h-st-p1" class="badge no">Belum dikumpulkan</span> <span id="h-sc-p1" class="badge info">Evaluasi: —</span></div><button class="btn btn-green btn-sm" data-collect="p1">Kumpulkan LKPD 1</button></div>
+      <div class="status-row"><div><b>Pertemuan 2</b> — Oersted &amp; Kaidah Tangan Kanan<br><span id="h-st-p2" class="badge no">Belum dikumpulkan</span> <span id="h-sc-p2" class="badge info">Evaluasi: —</span></div><button class="btn btn-green btn-sm" data-collect="p2">Kumpulkan LKPD 2</button></div>
+      <div class="status-row"><div><b>Pertemuan 3</b> — Solenoida Pusat vs. Ujung<br><span id="h-st-p3" class="badge no">Belum dikumpulkan</span> <span id="h-sc-p3" class="badge info">Evaluasi: —</span></div><button class="btn btn-green btn-sm" data-collect="p3">Kumpulkan LKPD 3</button></div>
+      <p class="note">Catatan: jawaban tersimpan otomatis di browser ini (localStorage). Gunakan tombol ekspor/sinkronisasi di bawah untuk pengumpulan ke guru.</p>
+    </div>
+
+    <div class="card">
+      <h3>☁️ Kirim ke Google Spreadsheet &amp; Google Drive</h3>
+      <p class="note">Website statis ini tidak menyimpan data ke server. Tersedia dua jalur pengumpulan: <b>(A) sinkronisasi otomatis</b> ke Google Spreadsheet melalui Google Apps Script, dan <b>(B) unduh CSV/JSON</b> yang dapat diunggah ke Google Drive lalu dibuka sebagai Spreadsheet.</p>
+      <div class="field" style="max-width:640px">
+        <label>URL Web App Google Apps Script (jalur A) — tempel hasil deploy panduan di bawah:</label>
+        <input id="gs-url" placeholder="https://script.google.com/macros/s/XXXXXXXX/exec">
+      </div>
+      <div class="controls" style="margin-top:10px">
+        <button class="btn btn-green" id="btn-send-all">📤 Kirim Semua Hasil ke Spreadsheet</button>
+        <button class="btn btn-primary" id="btn-csv">⬇️ Unduh CSV (bisa dibuka di Google Sheets)</button>
+        <button class="btn btn-ghost" style="background:var(--soft);color:var(--primary-d)" id="btn-json">⬇️ Unduh JSON</button>
+      </div>
+      <div class="readout" id="gs-log" style="min-height:38px">Status pengiriman: belum ada aktivitas.</div>
+
+      <details class="guide">
+        <summary>🔧 Panduan Setup: Google Spreadsheet + Google Apps Script (jalur A, otomatis)</summary>
+        <ol class="tight">
+          <li>Buka <b>sheets.google.com</b>, buat spreadsheet baru; beri nama mis. <b>LKPD Medan Magnet XI</b>.</li>
+          <li>Klik <b>Ekstensi → Apps Script</b>. Hapus kode bawaan, tempel kode di bawah, lalu klik <b>Deploy → New deployment → Web app</b>; Execution access pilih <b>Anyone</b>; salin URL <code>/exec</code>.</li>
+          <li>Tempel URL tersebut pada kotak di atas, lalu klik <b>Kirim Semua Hasil ke Spreadsheet</b>. Setiap pengumpulan menambah baris pada sheet bernama <b>LKPD</b>.</li>
+          <li>File spreadsheet otomatis tersimpan di <b>Google Drive</b> pemilik (Drive → Sheet Anda muncul otomatis).</li>
+        </ol>
+<pre class="code">function doPost(e){
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName("LKPD");
+  if(!sh){
+    sh = ss.insertSheet("LKPD");
+    sh.appendRow(["waktu","nama","kelas","absen","kelompok","sekolah",
+                  "pertemuan","bagian","nilai"]);
+  }
+  try{
+    var data = JSON.parse(e.postData.contents);
+    data.forEach(function(r){
+      sh.appendRow([new Date().toLocaleString("id-ID"),
+        r.nama, r.kelas, r.absen, r.kelompok, r.sekolah,
+        r.pertemuan, r.bagian, r.nilai]);
+    });
+    return ContentService.createTextOutput(
+      JSON.stringify({status:"ok", rows:data.length}));
+  }catch(err){
+    return ContentService.createTextOutput(JSON.stringify(
+      {status:"error", message:String(err)}));
+  }
+}
+function doGet(){ return ContentService.createTextOutput("LKPD endpoint aktif"); }</pre>
+      </details>
+
+      <details class="guide">
+        <summary>📁 Jalur B: Unggah CSV ke Google Drive lalu buka di Google Sheets</summary>
+        <ol class="tight">
+          <li>Klik <b>Unduh CSV</b> di atas; satu file berisi identitas, jawaban LKPD, data tabel, dan nilai evaluasi.</li>
+          <li>Buka <b>drive.google.com → Baru → Unggah file</b>, pilih file CSV tersebut; file tersimpan di Drive.</li>
+          <li>Klik kanan file → <b>Buka dengan → Google Sheets</b>; rapikan jika perlu, lalu simpan. Hasil tersedia rapi sebagai spreadsheet.</li>
+        </ol>
+      </details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  Media Pembelajaran Fisika · Medan Magnet · Simulasi WebAR 3D (Pertemuan 1–3)<br>
+  LKPD Digital Interaktif — Eksplorasi • Pengukuran • Analisis • Penyimpulan
+</footer>
+
+<script>
+/* ===================== STATE ===================== */
+const LS_KEY='medanMagnetLKPD_v1';
+const QLABELS={
+  p1:{a1:'P1-Analisis 1 (gaya kutub)',a2:'P1-Analisis 2 (garis gaya berpotongan)',a3:'P1-Analisis 3 (kerapatan garis)',kesimpulan:'P1-Kesimpulan'},
+  p2:{a1:'P2-Analisis 1 (bukti Oersted)',a2:'P2-Analisis 2 (kaidah tangan kanan)',a3:'P2-Analisis 3 (pengaruh arus)',ck1:'P2-Verifikasi 1',ck2:'P2-Verifikasi 2',ck3:'P2-Verifikasi 3',kesimpulan:'P2-Kesimpulan'},
+  p3:{a1:'P3-Analisis 1 (B vs I)',a2:'P3-Analisis 2 (rasio ujung/pusat)',a3:'P3-Analisis 3 (faktor penguat)',kesimpulan:'P3-Kesimpulan'}
+};
+const DEFAULT=()=>({
+  identity:{nama:'',kelas:'',absen:'',kelompok:'',sekolah:''},
+  gsUrl:'',
+  lkpd:{
+    p1:{ans:{},t1:[
+      {cfg:'U–S (kutub berlawanan)',gaya:'',pola:'',cat:''},
+      {cfg:'U–U (kutub sejenis)',gaya:'',pola:'',cat:''},
+      {cfg:'S–S (kutub sejenis)',gaya:'',pola:'',cat:''}],
+      t2:[
+      {pos:'Di atas kutub Utara (U)',arah:'',kuat:'',cat:''},
+      {pos:'Di bagian tengah magnet',arah:'',kuat:'',cat:''},
+      {pos:'Di atas kutub Selatan (S)',arah:'',kuat:'',cat:''},
+      {pos:'Di antara kutub sejenis U–U',arah:'',kuat:'',cat:''}]},
+    p2:{ans:{},t1:[
+      {k:'Arus ke atas',pos:'Sisi timur (kanan)',def:'',cocok:'',cat:''},
+      {k:'Arus ke atas',pos:'Sisi barat (kiri)',def:'',cocok:'',cat:''},
+      {k:'Arus ke bawah',pos:'Sisi timur (kanan)',def:'',cocok:'',cat:''},
+      {k:'Arus ke bawah',pos:'Sisi barat (kiri)',def:'',cocok:'',cat:''}]},
+    p3:{ans:{},rows:[]}
+  },
+  quiz:{p1:null,p2:null,p3:null},
+  collected:{p1:false,p2:false,p3:false},
+  lastSaved:null
+});
+let S;
+try{ S=JSON.parse(localStorage.getItem(LS_KEY))||DEFAULT(); }catch(e){ S=DEFAULT(); }
+function save(){ S.lastSaved=new Date().toISOString(); localStorage.setItem(LS_KEY,JSON.stringify(S)); renderHasil(); }
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ===================== ROUTER ===================== */
+function show(id){
+  $$('section.page').forEach(s=>s.classList.remove('active'));
+  const el=document.getElementById(id); if(el) el.classList.add('active');
+  $$('.nav-inner a[data-nav]').forEach(a=>a.classList.toggle('active',a.dataset.nav===id));
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(window.__initScenes && window.__initScenes[id]) window.__initScenes[id]();
+  if(id==='p3' && typeof drawChart==='function') requestAnimationFrame(drawChart);
+}
+$$('.nav-inner a[data-nav], a[data-nav]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();show(a.dataset.nav);}));
+
+/* ===================== IDENTITY ===================== */
+$$('[data-id]').forEach(inp=>inp.addEventListener('input',()=>{ S.identity[inp.dataset.id]=inp.value.trim(); save(); refreshIdStatus(); }));
+$('#btn-save-id').addEventListener('click',()=>{ save(); refreshIdStatus(); alert('Identitas tersimpan di perangkat ini. Isi nama dan kelas minimal sebelum mengumpulkan LKPD.'); });
+function refreshIdStatus(){
+  $('#h-nama').textContent=S.identity.nama||'—';
+  $('#h-kelas').textContent=S.identity.kelas||'—';
+  $('#h-absen').textContent=S.identity.absen||'—';
+  $('#h-kelompok').textContent=S.identity.kelompok||'—';
+  $('#h-sekolah').textContent=S.identity.sekolah||'—';
+  $('#h-time').textContent=S.lastSaved?new Date(S.lastSaved).toLocaleString('id-ID'):'—';
+  const ok=S.identity.nama && S.identity.kelas;
+  $('#id-status').textContent=ok?'Lengkap ✓':'Belum lengkap';
+  $('#id-status').className='badge '+(ok?'ok':'no');
+}
+function fillIdentity(){ $$('[data-id]').forEach(i=>i.value=S.identity[i.dataset.id]||''); }
+
+/* ===================== LKPD BINDINGS ===================== */
+$$('[data-ans]').forEach(el=>{
+  const [p,key]=el.dataset.ans.split(':');
+  el.addEventListener('input',()=>{ S.lkpd[p].ans[key]=el.type==='checkbox'?el.checked:el.value; save(); });
+  el.addEventListener('change',()=>{ S.lkpd[p].ans[key]=el.type==='checkbox'?el.checked:el.value; save(); });
+});
+
+/* ---- Tabel P1 ---- */
+/* ============================================================
+   PILIHAN DROPDOWN TABEL LKPD — ubah opsi di sini bila perlu
+   ============================================================ */
+const GAYA_OPTS=['','Tarik-menarik','Tolak-menolak','Tidak teramati'];
+const POLA_OPTS=['','Garis menghubungkan U ke S','Garis menjauhi kutub sejenis','Garis menuju kutub sejenis','Tidak ada garis penghubung'];
+const ARAH_OPTS=['','Utara (U)','Utara-Timur (UT)','Timur (T)','Selatan-Timur (ST)','Selatan (S)','Selatan-Barat (SB)','Barat (B)','Utara-Barat (UB)'];
+const KUAT_OPTS=['','Kuat (dekat kutub)','Sedang','Lemah (jauh kutub)'];
+function renderT1(){
+  const tb=$('#p1-t1'); tb.innerHTML='';
+  S.lkpd.p1.t1.forEach((r,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${esc(r.cfg)}</td>
+      <td><select data-t="t1" data-i="${i}" data-k="gaya">${GAYA_OPTS.map(o=>`<option ${r.gaya===o?'selected':''}>${o}</option>`).join('')}</select></td>
+      <td><select data-t="t1" data-i="${i}" data-k="pola">${POLA_OPTS.map(o=>`<option ${r.pola===o?'selected':''}>${o}</option>`).join('')}</select></td>
+      <td><input type="text" data-t="t1" data-i="${i}" data-k="cat" value="${esc(r.cat)}" placeholder="Catatan…"></td>`;
+    tb.appendChild(tr);
+  });
+}
+function renderT2(){
+  const tb=$('#p1-t2'); tb.innerHTML='';
+  S.lkpd.p1.t2.forEach((r,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${esc(r.pos)}</td>
+      <td><select data-t="t2" data-i="${i}" data-k="arah">${ARAH_OPTS.map(o=>`<option ${r.arah===o?'selected':''}>${o}</option>`).join('')}</select></td>
+      <td><select data-t="t2" data-i="${i}" data-k="kuat">${KUAT_OPTS.map(o=>`<option ${r.kuat===o?'selected':''}>${o}</option>`).join('')}</select></td>
+      <td><input type="text" data-t="t2" data-i="${i}" data-k="cat" value="${esc(r.cat)}" placeholder="Catatan…"></td>`;
+    tb.appendChild(tr);
+  });
+}
+/* ---- Tabel P2 ---- */
+const DEF_OPTS=['','Searah jarum jam','Berlawanan jarum jam','Tidak berdefleksi'];
+const COCOK_OPTS=['','Sesuai kaidah','Belum sesuai','Perlu dicek ulang'];
+function renderT2p2(){
+  const tb=$('#p2-t1'); tb.innerHTML='';
+  S.lkpd.p2.t1.forEach((r,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${esc(r.k)}</td><td>${esc(r.pos)}</td>
+      <td><select data-t="pt2" data-i="${i}" data-k="def">${DEF_OPTS.map(o=>`<option ${r.def===o?'selected':''}>${o}</option>`).join('')}</select></td>
+      <td><select data-t="pt2" data-i="${i}" data-k="cocok">${COCOK_OPTS.map(o=>`<option ${r.cocok===o?'selected':''}>${o}</option>`).join('')}</select></td>
+      <td><input type="text" data-t="pt2" data-i="${i}" data-k="cat" value="${esc(r.cat)}" placeholder="Catatan…"></td>`;
+    tb.appendChild(tr);
+  });
+}
+document.addEventListener('change',e=>{
+  const el=e.target; if(!el.dataset.t)return;
+  const map={t1:'p1',t2:'p1',pt2:'p2'}; const p=map[el.dataset.t];
+  const key=el.dataset.t==='t1'?'t1':(el.dataset.t==='t2'?'t2':'t1');
+  S.lkpd[p][key][+el.dataset.i][el.dataset.k]=el.type==='select-one'?el.value:el.value;
+  save();
+});
+document.addEventListener('input',e=>{
+  const el=e.target; if(!el.dataset.t)return;
+  const map={t1:'p1',t2:'p1',pt2:'p2'}; const p=map[el.dataset.t];
+  const key=el.dataset.t==='t1'?'t1':(el.dataset.t==='t2'?'t2':'t1');
+  S.lkpd[p][key][+el.dataset.i][el.dataset.k]=el.value; save();
+});
+
+/* ===================== QUIZ ===================== */
+/* ============================================================
+   DATA SOAL EVALUASI — EDIT DI SINI
+   Tiap soal: q (pertanyaan), o (4 pilihan), a (index jawaban
+   benar: 0–3), e (penjelasan). Tambah/kuruti bebas.
+   ============================================================ */
+const QUIZ={
+ p1:[
+  {q:'Dua kutub sejenis (U–U atau S–S) yang didekatkan akan …',o:['Saling menarik','Saling menolak','Diam tanpa gaya','Satu kutub hilang'],a:1,e:'Kutub sejenis tolak-menolak; kutub tidak sejenis tarik-menarik.'},
+  {q:'Di luar magnet, garis gaya magnet selalu berarah …',o:['Dari kutub S ke kutub U','Dari kutub U ke kutub S','Menegak lurus ke atas','Acak mengikuti arus udara'],a:1,e:'Garis gaya keluar dari kutub Utara (U) dan masuk ke kutub Selatan (S).'},
+  {q:'Kuat medan magnet paling besar terdapat pada …',o:['Tengah magnet','Kedua kutub magnet','Jauh di luar magnet','Bagian pinggir tengah magnet'],a:1,e:'Garis gaya paling rapat di kutub, sehingga medannya paling kuat.'},
+  {q:'Sekumpulan jarum kompas di sekeliling magnet berfungsi untuk …',o:['Mengubah magnet menjadi elektromagnet','Memetakan arah dan pola medan magnet','Mengukur massa jenis magnet','Menghilangkan sifat magnet'],a:1,e:'Jarum kompas menunjuk arah medan pada setiap titik tempat ia diletakkan.'}
+ ],
+ p2:[
+  {q:'Eksperimen Oersted membuktikan bahwa arus listrik …',o:['Menimbulkan medan magnet di sekitar kawatnya','Tidak memengaruhi magnet sama sekali','Hanya mengalir pada bahan besi','Menyusutkan kutub magnet'],a:0,e:'Kompas bergerak ketika arus menyala, membuktikan arus menimbulkan medan magnet.'},
+  {q:'Jika arus kawat lurus mengalir ke atas, dilihat dari atas medan magnet di sekelilingnya berarah …',o:['Searah jarum jam','Berlawanan arah jarum jam','Lurus ke atas','Menjauh ke segala arah'],a:1,e:'Ibu jari ke atas, jari melingkar berlawanan arah jarum jam bila dilihat dari atas.'},
+  {q:'Pada kaidah tangan kanan kawat lurus, ibu jari menunjukkan …',o:['Arah medan magnet','Arah arus listrik','Besar hambatan kawat','Jumlah lilitan kawat'],a:1,e:'Ibu jari = arus (I); empat jari melingkar = medan (B).'},
+  {q:'Jika kuat arus diperbesar, kuat medan di sekitar kawat lurus akan …',o:['Tetap sama','Semakin besar','Semakin kecil','Menjadi nol'],a:1,e:'B berbanding lurus dengan I; arus lebih besar → medan lebih kuat.'}
+ ],
+ p3:[
+  {q:'Solenoida adalah …',o:['Batang magnet permanen berbentuk silinder','Lilitan kawat berpenampang silinder panjang','Kepingan besi pendek bermuatan','Kompas kecil berputar otomatis'],a:1,e:'Solenoida = kumparan kawat berbentuk silinder panjang.'},
+  {q:'Rumus kuat medan di pusat solenoida ideal adalah …',o:['B = μ₀ · n · I','B = m · g · h','B = F / q','B = V / R'],a:0,e:'B_pusat = μ₀ n I dengan n = N/L.'},
+  {q:'Dibanding medan pusat, kuat medan di ujung solenoida kira-kira …',o:['Dua kali pusat','Setengah dari pusat','Sama persis dengan pusat','Nol mutlak'],a:1,e:'Pada ujung luar solenoida, B ≈ ½ B_pusat.'},
+  {q:'Dengan arus dan panjang tetap, menambah jumlah lilitan N membuat medan pusat …',o:['Tetap','Bertambah besar','Mengecil','Hilang'],a:1,e:'n = N/L naik sehingga B = μ₀ n I juga naik.'}
+ ]
+};
+function renderQuiz(key){
+  const host=$('#quiz-'+key); host.innerHTML='';
+  QUIZ[key].forEach((item,qi)=>{
+    const card=document.createElement('div'); card.className='qcard';
+    card.innerHTML=`<div class="qt">${qi+1}. ${item.q}</div>`+
+      item.o.map((opt,oi)=>`<label class="qopt"><input type="radio" name="${key}-q${qi}" value="${oi}">${String.fromCharCode(65+oi)}. ${opt}</label>`).join('')+
+      `<div class="qexp" id="exp-${key}-${qi}">${item.e}</div>`;
+    host.appendChild(card);
+  });
+}
+document.addEventListener('click',e=>{
+  const btn=e.target.closest('[data-grade]'); if(!btn)return;
+  const key=btn.dataset.grade; let score=0;
+  QUIZ[key].forEach((item,qi)=>{
+    const chosen=document.querySelector(`input[name="${key}-q${qi}"]:checked`);
+    const labels=document.querySelectorAll(`#quiz-${key} .qopt`);
+    document.querySelectorAll(`#quiz-${key} .qopt`).forEach(l=>l.classList.remove('correct','wrong'));
+    document.querySelectorAll(`#exp-${key}-${qi}`).forEach(d=>d.classList.remove('show'));
+    const opts=document.querySelectorAll(`input[name="${key}-q${qi}"]`);
+    opts.forEach((op,oi)=>{ const lab=op.closest('.qopt'); if(oi===item.a)lab.classList.add('correct'); });
+    if(chosen){ if(+chosen.value===item.a){score++;} else chosen.closest('.qopt').classList.add('wrong'); }
+    document.getElementById(`exp-${key}-${qi}`).classList.add('show');
+  });
+  const pct=Math.round(score/QUIZ[key].length*100);
+  S.quiz[key]={score,pct,answered:QUIZ[key].length,at:new Date().toISOString()};
+  save();
+  const sc=$('#score-'+key); sc.style.display='block';
+  sc.textContent=`Nilai kamu: ${score}/${QUIZ[key].length} (${pct}%)`;
+});
+
+/* ===================== P3 SOLENOIDA ===================== */
+function solenoidValues(){
+  const I=+$('#p3-I').value, N=+$('#p3-N').value, L=+$('#p3-L').value;
+  const n=N/L; const Bc=4*Math.PI*1e-7*n*I*1000; const Be=Bc*0.5;
+  return {I,N,L,n,Bc,Be,ratio:0.5};
+}
+function refreshP3Readout(){
+  const v=solenoidValues();
+  $('#p3-Iv').textContent=v.I; $('#p3-Nv').textContent=v.N; $('#p3-Lv').textContent=v.L.toFixed(2);
+  $('#p3-n').textContent=v.n.toFixed(1);
+  $('#p3-Bc').textContent=v.Bc.toFixed(3);
+  $('#p3-Be').textContent=v.Be.toFixed(3);
+  $('#p3-ratio').textContent=(v.Be/v.Bc).toFixed(2);
+  $('#p3-reading').textContent=`B pusat = ${v.Bc.toFixed(3)} mT · B ujung = ${v.Be.toFixed(3)} mT`;
+  if(window.__mmP3) window.__mmP3(v);
+}
+['p3-I','p3-N','p3-L'].forEach(id=>$('#'+id).addEventListener('input',refreshP3Readout));
+$('#p3-add').addEventListener('click',()=>{
+  const v=solenoidValues();
+  S.lkpd.p3.rows.push({...v,no:S.lkpd.p3.rows.length+1,addedAt:new Date().toISOString()});
+  save(); renderP3Table(); drawChart();
+});
+function renderP3Table(){
+  const tb=$('#p3-tbody');
+  if(!S.lkpd.p3.rows.length){ tb.innerHTML='<tr><td colspan="9" class="note" style="text-align:center">Belum ada data. Ubah variabel lalu klik “Ambil Data ke Tabel LKPD”.</td></tr>'; return; }
+  tb.innerHTML='';
+  S.lkpd.p3.rows.forEach((r,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${i+1}</td><td>${r.I}</td><td>${r.N}</td><td>${r.L.toFixed(2)}</td><td>${r.n.toFixed(1)}</td><td>${r.Bc.toFixed(3)}</td><td>${r.Be.toFixed(3)}</td><td>${(r.Be/r.Bc).toFixed(2)}</td>
+      <td><button class="btn-danger btn-sm btn" data-delrow="${i}">Hapus</button></td>`;
+    tb.appendChild(tr);
+  });
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-delrow]'); if(!b)return;
+  S.lkpd.p3.rows.splice(+b.dataset.delrow,1);
+  S.lkpd.p3.rows.forEach((r,i)=>r.no=i+1);
+  save(); renderP3Table(); drawChart();
+});
+function drawChart(){
+  const cv=$('#p3-chart'); if(!cv)return;
+  const ctx=cv.getContext('2d'); const W=cv.width=cv.clientWidth*2, H=cv.height=440;
+  ctx.clearRect(0,0,W,H);
+  const rows=S.lkpd.p3.rows;
+  if(!rows.length){ ctx.fillStyle='#94a3b8';ctx.font='28px Plus Jakarta Sans';ctx.fillText('Grafik muncul setelah data diambil',40,220);return; }
+  const max=Math.max(...rows.map(r=>r.Bc))*1.15||1;
+  const bw=W/(rows.length*2.6); let x=60;
+  ctx.strokeStyle='#cbd5e1'; ctx.beginPath();ctx.moveTo(50,20);ctx.lineTo(50,H-50);ctx.lineTo(W-20,H-50);ctx.stroke();
+  rows.forEach((r,i)=>{
+    const h1=(r.Bc/max)*(H-90), h2=(r.Be/max)*(H-90);
+    ctx.fillStyle='#2b4bd8'; ctx.fillRect(x,H-50-h1,bw,h1);
+    ctx.fillStyle='#f59e0b'; ctx.fillRect(x+bw+8,H-50-h2,bw,h2);
+    ctx.fillStyle='#334155';ctx.font='22px Plus Jakarta Sans';ctx.fillText(`#${i+1}`,x,H-24);
+    x+=bw*2+34;
+  });
+  ctx.fillStyle='#2b4bd8';ctx.fillRect(W-260,24,22,22);ctx.fillStyle='#334155';ctx.font='24px Plus Jakarta Sans';ctx.fillText('B Pusat',W-232,43);
+  ctx.fillStyle='#f59e0b';ctx.fillRect(W-260,56,22,22);ctx.fillStyle='#334155';ctx.fillText('B Ujung',W-232,75);
+}
+
+/* ===================== HASIL / EXPORT ===================== */
+function lkpdFilled(p){
+  const d=S.lkpd[p];
+  const ansVals=Object.values(d.ans||{});
+  if(ansVals.some(v=>typeof v==='string'&&v.trim()))return true;
+  if(ansVals.some(v=>v===true))return true;
+  if(d.t1&&d.t1.some(r=>Object.values(r).slice(1).some(v=>v&&String(v).trim())))return true;
+  if(d.t2&&d.t2.some(r=>Object.values(r).slice(1).some(v=>v&&String(v).trim())))return true;
+  if(d.rows&&d.rows.length)return true;
+  return false;
+}
+function renderHasil(){
+  refreshIdStatus();
+  ['p1','p2','p3'].forEach(p=>{
+    const st=$('#h-st-'+p);
+    if(S.collected[p]){ st.textContent='Terkumpul ✓'; st.className='badge ok'; }
+    else if(lkpdFilled(p)){ st.textContent='Terisi, belum dikumpulkan'; st.className='badge info'; }
+    else { st.textContent='Belum dikumpulkan'; st.className='badge no'; }
+    const sc=$('#h-sc-'+p);
+    sc.textContent=S.quiz[p]?`Evaluasi: ${S.quiz[p].score}/${QUIZ[p].length} (${S.quiz[p].pct}%)`:'Evaluasi: —';
+  });
+}
+function buildRecords(){
+  const id=S.identity; const recs=[];
+  const push=(p,bagian,nilai)=>recs.push({...id,pertemuan:p,bagian,nilai:String(nilai)});
+  ['p1','p2','p3'].forEach(p=>{
+    Object.entries(S.lkpd[p].ans).forEach(([k,v])=>{ if(v!==''&&v!==false&&v!=null) push(p,QLABELS[p][k]||k,v); });
+    const d=S.lkpd[p];
+    if(d.t1)d.t1.forEach((r,i)=>{
+      const filled=Object.entries(r).some(([k,v])=>k!=='cfg'&&k!=='k'&&k!=='pos'&&v!==''&&v!==false&&v!=null);
+      if(filled) push(p,`Tabel pengamatan ${p.toUpperCase()} baris ${i+1}`,JSON.stringify(r));
+    });
+    if(d.t2)d.t2.forEach((r,i)=>{
+      const filled=Object.entries(r).some(([k,v])=>k!=='pos'&&v!==''&&v!==false&&v!=null);
+      if(filled) push(p,`Tabel observasi baris ${i+1}`,JSON.stringify(r));
+    });
+    if(d.rows)d.rows.forEach((r,i)=>push(p,`Data ukur solenoida #${i+1}`,JSON.stringify({I:r.I,N:r.N,L:r.L,n:+r.n.toFixed(2),Bc:+r.Bc.toFixed(4),Be:+r.Be.toFixed(4)})));
+    if(S.quiz[p])push(p,'Nilai Evaluasi',`${S.quiz[p].score}/${QUIZ[p].length} (${S.quiz[p].pct}%)`);
+  });
+  return recs;
+}
+function csvEscape(v){ v=String(v??''); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+function buildCSV(){
+  const head=['nama','kelas','absen','kelompok','sekolah','pertemuan','bagian','nilai'];
+  const rows=[head];
+  buildRecords().forEach(r=>rows.push([r.nama,r.kelas,r.absen,r.kelompok,r.sekolah,r.pertemuan,r.bagian,r.nilai]));
+  return rows.map(r=>r.map(csvEscape).join(',')).join('\n');
+}
+function download(name,content,mime){
+  const blob=new Blob(["\uFEFF"+content],{type:mime}); const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=name; a.click(); URL.revokeObjectURL(a.href);
+}
+$('#btn-csv').addEventListener('click',()=>{ download('LKPD-MedanMagnet-'+(S.identity.nama||'siswa')+'.csv',buildCSV(),'text/csv;charset=utf-8'); logMsg('CSV diunduh: unggah ke Google Drive lalu buka dengan Google Sheets.'); });
+$('#btn-json').addEventListener('click',()=>{ download('LKPD-MedanMagnet-'+(S.identity.nama||'siswa')+'.json',JSON.stringify({identitas:S.identity,hasil:S},null,2),'application/json'); logMsg('JSON diunduh.'); });
+$('#gs-url').addEventListener('input',()=>{ S.gsUrl=$('#gs-url').value.trim(); save(); });
+function logMsg(t){ const el=$('#gs-log'); el.innerHTML=`<b>Status:</b> ${esc(t)} <span class="note">(${new Date().toLocaleTimeString('id-ID')})</span>`; }
+async function sendRecords(recs,label){
+  if(!S.gsUrl){ logMsg('URL Apps Script belum diisi. Gunakan tombol Unduh CSV (jalur B) atau isi URL pada panduan jalur A.'); return false; }
+  if(!recs.length){ logMsg('Belum ada isi LKPD untuk dikirim.'); return false; }
+  try{
+    await fetch(S.gsUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(recs)});
+    logMsg(`${label}: permintaan pengiriman (${recs.length} baris) sudah dikirim. Karena mode no-cors tidak mengembalikan konfirmasi server, pastikan data muncul di Spreadsheet dan folder Drive.`);
+    return true;
+  }catch(err){ logMsg('Pengiriman gagal: '+err.message+'. Gunakan ekspor CSV sebagai cadangan.'); return false; }
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-collect]'); if(!b)return;
+  const p=b.dataset.collect;
+  if(!lkpdFilled(p)){ alert('LKPD '+p.toUpperCase()+' masih kosong. Lengkapi jawaban/tabel terlebih dahulu.'); return; }
+  S.collected[p]=true; save();
+  const recs=buildRecords().filter(r=>r.pertemuan===p);
+  await sendRecords(recs,`Pengumpulan ${p.toUpperCase()}`);
+  renderHasil();
+});
+$('#btn-send-all').addEventListener('click',async()=>{
+  const recs=buildRecords();
+  await sendRecords(recs,'Semua hasil LKPD');
+});
+
+/* ===================== INIT ===================== */
+fillIdentity(); $('#gs-url').value=S.gsUrl||'';
+renderT1(); renderT2(); renderT2p2(); renderP3Table();
+renderQuiz('p1'); renderQuiz('p2'); renderQuiz('p3');
+refreshP3Readout(); renderHasil(); drawChart();
+window.addEventListener('resize',()=>{ if(document.getElementById('p3').classList.contains('active'))drawChart(); });
+</script>
+<!--MODULE_HERE-->
+<script type="module">
+/* ============================================================
+   SIMULASI 3D (Three.js) — tidak perlu diubah untuk edit teks/soal.
+   P1: dua magnet + kompas + garis gaya.
+   P2: kawat berarus Oersted.
+   P3: gulungan solenoida + pengukuran B.
+   ============================================================ */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const q=s=>document.querySelector(s);
+const tickers=[]; const clock=new THREE.Clock();
+(function loop(){ requestAnimationFrame(loop); clock.getDelta(); tickers.forEach(f=>f()); })();
+
+function baseScene(canvas,camPos){
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(45,1,.1,100);
+  camera.position.set(camPos[0],camPos[1],camPos[2]);
+  scene.add(new THREE.AmbientLight(0xffffff,.78));
+  const dir=new THREE.DirectionalLight(0xffffff,1.25); dir.position.set(3,6,4); scene.add(dir);
+  const grid=new THREE.GridHelper(8,16,0x4f74d8,0x2c4a9e);
+  grid.position.y=-.02; grid.material.transparent=true; grid.material.opacity=.35; scene.add(grid);
+  const controls=new OrbitControls(camera,renderer.domElement);
+  controls.enableDamping=true; controls.target.set(0,.15,0); controls.maxPolarAngle=Math.PI*.49;
+  function resize(){ const w=canvas.clientWidth,h=canvas.clientHeight; if(w>40&&h>40)renderer.setSize(w,h,false); }
+  resize();
+  tickers.push(()=>{ resize(); controls.update(); renderer.render(scene,camera); });
+  return {renderer,scene,camera,controls};
+}
+function labelSprite(text,color='#ffffff'){
+  const c=document.createElement('canvas'); c.width=256; c.height=128;
+  const g=c.getContext('2d'); g.font='bold 70px Arial'; g.textAlign='center'; g.textBaseline='middle';
+  g.fillStyle=color; g.fillText(text,128,64);
+  const tex=new THREE.CanvasTexture(c);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  sp.scale.set(.5,.25,1); return sp;
+}
+
+/* ---------------- PERTEMUAN 1: Dua magnet + garis gaya 3D ---------------- */
+let inited1=false;
+function init1(){
+  if(inited1)return; inited1=true;
+  const sim=baseScene(q('#cv1'),[0,3.1,6.8]);
+  const {scene}=sim;
+  let mode='attract', dist=3.4, linesOn=true, compassOn=true;
+  const magnetGroup=new THREE.Group(), fieldGroup=new THREE.Group(), compassGroup=new THREE.Group();
+  scene.add(magnetGroup,fieldGroup,compassGroup);
+
+  function poles(){
+    const d=dist, hl=1.1, A=-d/2, B=d/2;
+    if(mode==='attract')return[{x:A-hl,q:1,lab:'U'},{x:A+hl,q:-1,lab:'S'},{x:B-hl,q:1,lab:'U'},{x:B+hl,q:-1,lab:'S'}];
+    if(mode==='nn')return[{x:A-hl,q:-1,lab:'S'},{x:A+hl,q:1,lab:'U'},{x:B-hl,q:1,lab:'U'},{x:B+hl,q:-1,lab:'S'}];
+    return[{x:A-hl,q:1,lab:'U'},{x:A+hl,q:-1,lab:'S'},{x:B-hl,q:-1,lab:'S'},{x:B+hl,q:1,lab:'U'}];
+  }
+  function field(x,z){
+    let bx=0,bz=0;
+    poles().forEach(p=>{const dx=x-p.x,dz=z,r=Math.hypot(dx,dz)+.12,f=p.q/(r*r*r);bx+=dx*f;bz+=dz*f;});
+    return{bx,bz};
+  }
+  function buildMagnets(){
+    magnetGroup.clear(); const d=dist,hl=1.1,pol=poles();
+    [-d/2,d/2].forEach(cx=>{
+      const left=pol.find(p=>Math.abs(p.x-(cx-hl))<.01), right=pol.find(p=>Math.abs(p.x-(cx+hl))<.01);
+      [[-hl/2,left],[hl/2,right]].forEach(([off,pole])=>{
+        const box=new THREE.Mesh(new THREE.BoxGeometry(hl,.34,.5),
+          new THREE.MeshStandardMaterial({color:pole.q>0?0xef4444:0x3b82f6,roughness:.5}));
+        box.position.set(cx+off,.22,0); magnetGroup.add(box);
+        const sp=labelSprite(pole.lab); sp.position.set(cx+off,.54,0); magnetGroup.add(sp);
+      });
+    });
+  }
+  const compassMeshes=[];
+  function buildCompasses(){
+    compassGroup.clear(); compassMeshes.length=0;
+    const xs=[-2.6,-1.7,-.8,0,.8,1.7,2.6], zs=[-1.1,0,1.1];
+    xs.forEach(x=>zs.forEach(z=>{
+      const g=new THREE.Group();
+      const base=new THREE.Mesh(new THREE.CylinderGeometry(.075,.085,.025,18),new THREE.MeshStandardMaterial({color:0xdde3ee,roughness:.6}));
+      base.position.y=.02; g.add(base);
+      const needle=new THREE.Group();
+      const tip=new THREE.Mesh(new THREE.ConeGeometry(.045,.2,12),new THREE.MeshStandardMaterial({color:0xef4444}));
+      tip.rotation.x=Math.PI/2; tip.position.z=.06; needle.add(tip);
+      const tail=new THREE.Mesh(new THREE.BoxGeometry(.025,.02,.12),new THREE.MeshStandardMaterial({color:0x334155}));
+      tail.position.z=-.05; needle.add(tail);
+      needle.position.y=.065; g.add(needle);
+      g.position.set(x,.02,z); compassGroup.add(g); compassMeshes.push({needle,x,z});
+    }));
+  }
+  function updateCompasses(){
+    compassMeshes.forEach(c=>{const f=field(c.x,c.z);if(Math.hypot(f.bx,f.bz)>.002)c.needle.rotation.y=Math.atan2(f.bx,f.bz);});
+  }
+  function buildLines(){
+    fieldGroup.clear();
+    const col=mode==='attract'?0x38bdf8:0xfb923c;
+    poles().filter(p=>p.q>0).forEach(p=>{
+      for(let a=0;a<Math.PI*2;a+=Math.PI/5){
+        let x=p.x+Math.cos(a)*.22, z=Math.sin(a)*.22; const pts=[];
+        for(let s=0;s<220;s++){
+          pts.push(new THREE.Vector3(x,.09,z));
+          const f=field(x,z),m=Math.hypot(f.bx,f.bz)||1;
+          x+=f.bx/m*.07; z+=f.bz/m*.07;
+          let near=false;
+          poles().forEach(qp=>{if(qp.q<0&&Math.hypot(x-qp.x,z)<.14)near=true;});
+          if(near||Math.abs(x)>3.9||Math.abs(z)>2.6)break;
+        }
+        if(pts.length>2){
+          const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+            new THREE.LineBasicMaterial({color:col,transparent:true,opacity:.8}));
+          fieldGroup.add(line);
+        }
+      }
+    });
+    fieldGroup.visible=linesOn;
+  }
+  function refresh(){
+    buildMagnets(); buildLines(); updateCompasses();
+    q('#p1-force').textContent='Gaya: '+(mode==='attract'?'TARIK-MENARIK (U–S)':'TOLAK-MENOLAK (kutub sejenis)');
+  }
+  buildCompasses(); refresh();
+  q('#p1-mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    q('#p1-mode').querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); mode=b.dataset.mode; refresh();});
+  q('#p1-jarak').addEventListener('input',e=>{dist=+e.target.value;q('#p1-jv').textContent=dist.toFixed(1);refresh();});
+  q('#p1-toggle-lines').addEventListener('click',e=>{linesOn=!linesOn;fieldGroup.visible=linesOn;e.target.classList.toggle('on',linesOn);});
+  q('#p1-toggle-compass').addEventListener('click',e=>{compassOn=!compassOn;compassGroup.visible=compassOn;e.target.classList.toggle('on',compassOn);});
+  let tick=0;
+  tickers.push(()=>{
+    if(!q('#p1').classList.contains('active'))return;
+    if(++tick%12!==0)return;
+    const spots=[['Kutub U kiri',-dist/2-1.1,.55],['Kutub S kanan',dist/2+1.1,.55],['Tengah depan',0,1.1],['Tengah belakang',0,-1.1],['Kiri atas',-dist/2,-1.1],['Kanan atas',dist/2,-1.1]];
+    const ul=q('#p1-angle-list'); if(!ul)return;
+    ul.innerHTML=spots.map(([lab,x,z])=>{
+      const f=field(x,z); const deg=(Math.atan2(f.bx,-f.bz)*180/Math.PI+360)%360;
+      const dirs=['U','UT','T','ST','S','SB','B','UB'];
+      return `<li><b>${lab}</b>: arah ${dirs[Math.round(deg/45)%8]} (${deg.toFixed(0)}°)</li>`;
+    }).join('');
+  });
+}
+
+/* ---------------- PERTEMUAN 2: Kawat berarus Oersted ---------------- */
+let inited2=false;
+function init2(){
+  if(inited2)return; inited2=true;
+  const sim=baseScene(q('#cv2'),[0,2.8,5.2]);
+  const {scene}=sim;
+  let dir='off', I=5;
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(1.5,48),new THREE.MeshStandardMaterial({color:0x243b8c,roughness:.95}));
+  disc.rotation.x=-Math.PI/2; disc.position.y=-.02; scene.add(disc);
+  const wire=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,2.8,16),new THREE.MeshStandardMaterial({color:0xf59e0b,metalness:.5,roughness:.35}));
+  scene.add(wire);
+  const tipU=new THREE.Mesh(new THREE.ConeGeometry(.09,.22,16),new THREE.MeshStandardMaterial({color:0xfbbf24}));
+  tipU.position.y=1.56; scene.add(tipU);
+  const tipD=tipU.clone(); tipD.rotation.x=Math.PI; tipD.position.y=-1.56; scene.add(tipD);
+  const ringGroup=new THREE.Group(); scene.add(ringGroup);
+  [.5,.85,1.2].forEach(r=>{
+    const pts=[]; for(let a=0;a<=64;a++){const t=a/64*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(t)*r,.02,Math.sin(t)*r));}
+    ringGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x7dd3fc,transparent:true,opacity:.5})));
+  });
+  const arrowCones=[];
+  [.5,.85,1.2].forEach(r=>{
+    const c=new THREE.Mesh(new THREE.ConeGeometry(.05,.14,10),new THREE.MeshStandardMaterial({color:0x7dd3fc}));
+    c.position.set(r,.06,0); ringGroup.add(c); arrowCones.push(c);
+  });
+  const compasses=[];
+  for(let k=0;k<8;k++){
+    const a=k/8*Math.PI*2, g=new THREE.Group();
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(.07,.08,.025,18),new THREE.MeshStandardMaterial({color:0xdde3ee}));
+    base.position.y=.02; g.add(base);
+    const needle=new THREE.Group();
+    const tip=new THREE.Mesh(new THREE.ConeGeometry(.04,.17,10),new THREE.MeshStandardMaterial({color:0xef4444}));
+    tip.rotation.x=Math.PI/2; tip.position.z=.05; needle.add(tip);
+    needle.position.y=.06; g.add(needle);
+    g.position.set(Math.cos(a)*1.05,.02,Math.sin(a)*1.05);
+    scene.add(g); compasses.push({needle,g});
+  }
+  const pCount=90, pGeo=new THREE.BufferGeometry(), pos=new Float32Array(pCount*3);
+  pGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const points=new THREE.Points(pGeo,new THREE.PointsMaterial({color:0xfbbf24,size:.05}));
+  scene.add(points);
+  const ringsR=[.5,.85,1.2]; let angles=Array.from({length:pCount},(_,i)=>i/pCount*Math.PI*2);
+  function fieldAt(x,z){
+    if(dir==='off')return{bx:0,bz:-1};
+    const s=dir==='up'?1:-1, bx=-z*s, bz=x*s, m=Math.hypot(bx,bz)||1;
+    return{bx:bx/m,bz:bz/m};
+  }
+  function update(){
+    compasses.forEach(c=>{const f=fieldAt(c.g.position.x,c.g.position.z);c.needle.rotation.y=Math.atan2(f.bx,f.bz);});
+    ringGroup.visible=dir!=='off'; points.visible=dir!=='off';
+    arrowCones.forEach(c=>{
+      c.visible=dir!=='off'; if(dir==='off')return;
+      c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(0,0,dir==='up'?-1:1));
+    });
+    const speed=(dir==='off'?0:(dir==='up'?1:-1))*I*.3;
+    angles=angles.map(a=>a+speed*.016);
+    for(let i=0;i<pCount;i++){const r=ringsR[i%3],a=angles[i];pos[i*3]=Math.cos(a)*r;pos[i*3+1]=.05;pos[i*3+2]=Math.sin(a)*r;}
+    pGeo.attributes.position.needsUpdate=true;
+    q('#p2-state').textContent='Arus: '+(dir==='off'?'MATI':dir==='up'?'KE ATAS ↑':'KE BAWAH ↓');
+    q('#p2-hr-text').textContent=dir==='off'
+      ?'Saat arus mati, kompas menunjuk Utara. Nyalakan arus dan amati.'
+      :dir==='up'
+      ?'Arus ke atas: ibu jari ke atas, jari memutar berlawanan jarum jam (dilihat dari atas).'
+      :'Arus ke bawah: arah medan berbalik menjadi searah jarum jam (dilihat dari atas).';
+    const ul=q('#p2-def-list');
+    ul.innerHTML=dir==='off'
+      ?'<li>Status: semua kompas menunjuk Utara (medan magnet bumi).</li>'
+      :`<li>Status: arus ${dir==='up'?'ke atas ↑':'ke bawah ↓'} — sisi Timur dan Barat mengalami pembelokan berlawanan arah sesuai lingkaran medan.</li>
+         <li>Kuat medan relatif ∝ I/r; arus ${I} A → intensitas partikel medan: ${'●'.repeat(Math.max(1,Math.ceil(I/2)))}</li>`;
+  }
+  update();
+  q('#p2-dir').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    q('#p2-dir').querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); dir=b.dataset.dir; update();});
+  q('#p2-arus').addEventListener('input',e=>{I=+e.target.value;q('#p2-iv').textContent=I;update();});
+}
+
+/* ---------------- PERTEMUAN 3: Solenoida ---------------- */
+let inited3=false, helixGroup,arrowGroup,probeGroup,lastKey='';
+function init3(){
+  if(inited3)return; inited3=true;
+  const sim=baseScene(q('#cv3'),[3.8,1.8,3.0]);
+  sim.controls.target.set(0,0,0);
+  const {scene}=sim;
+  helixGroup=new THREE.Group(); arrowGroup=new THREE.Group(); probeGroup=new THREE.Group();
+  scene.add(helixGroup,arrowGroup,probeGroup);
+  function buildHelix(N,L){
+    helixGroup.clear();
+    const R=.48, seg=N*20, pts=[];
+    for(let i=0;i<=seg;i++){const t=i/seg,th=t*N*Math.PI*2;
+      pts.push(new THREE.Vector3(Math.cos(th)*R,Math.sin(th)*R,-L/2+L*t));}
+    const curve=new THREE.CatmullRomCurve3(pts);
+    const mat=new THREE.MeshStandardMaterial({color:0xb45309,metalness:.65,roughness:.3});
+    helixGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve,seg,.016,8,false),mat));
+    helixGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({color:0xf59e0b,transparent:true,opacity:.9})));
+    [-1,1].forEach(s=>{
+      const lead=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.35,8),mat);
+      lead.rotation.x=Math.PI/2; lead.position.set(0,0,s*(L/2+.18)); helixGroup.add(lead);
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(R,.018,8,40),new THREE.MeshStandardMaterial({color:0x78350f}));
+      ring.position.set(0,0,s*L/2); helixGroup.add(ring);
+    });
+    arrowGroup.clear();
+    for(let k=-2;k<=2;k++){
+      const c=new THREE.Mesh(new THREE.ConeGeometry(.06,.22,10),new THREE.MeshStandardMaterial({color:0x2563eb,transparent:true,opacity:.85}));
+      c.rotation.x=Math.PI/2; c.position.set(0,0,k*L*.18); arrowGroup.add(c);
+    }
+    probeGroup.clear();
+    const c1=new THREE.Mesh(new THREE.SphereGeometry(.07,16,12),new THREE.MeshStandardMaterial({color:0x14b8a6}));
+    c1.position.set(0,0,0); probeGroup.add(c1);
+    const l1=labelSprite('PUSAT','#99f6e4'); l1.position.set(-.42,.38,0); probeGroup.add(l1);
+    const c2=new THREE.Mesh(new THREE.SphereGeometry(.07,16,12),new THREE.MeshStandardMaterial({color:0xf97316}));
+    c2.position.set(0,0,L/2); probeGroup.add(c2);
+    const l2=labelSprite('UJUNG','#fed7aa'); l2.position.set(.42,.38,L/2); probeGroup.add(l2);
+  }
+  function refresh(){
+    const I=+q('#p3-I').value, N=+q('#p3-N').value, L=+q('#p3-L').value;
+    const key=N+'|'+L; if(key!==lastKey){lastKey=key;buildHelix(N,L);}
+    const n=N/L, Bc=4*Math.PI*1e-7*n*I*1000, sc=.6+Math.min(Bc*14,1.5);
+    arrowGroup.children.forEach(c=>c.scale.set(1,sc,1));
+    arrowGroup.visible=I>0;
+  }
+  refresh();
+  ['p3-I','p3-N','p3-L'].forEach(id=>q('#'+id).addEventListener('input',refresh));
+  window.__mmP3=refresh;
+}
+window.__initScenes={p1:init1,p2:init2,p3:init3};
+</script>
+</body>
+</html>
